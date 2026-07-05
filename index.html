@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动词搭配小黑板 · 过关检测</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#1f3b32;
+    --board-dark:#173029;
+    --chalk:#f5f3e7;
+    --chalk-dim:#cfd8d0;
+    --paper:#fbf8ef;
+    --paper-line:#e3ddc8;
+    --yellow:#f2c14e;
+    --coral:#e8735c;
+    --sky:#6fb1d6;
+    --green-ok:#7fbf7f;
+    --ink:#2b2b26;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.04), transparent 60%),
+      var(--board);
+    background-color:var(--board);
+    font-family:'Nunito', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color:var(--chalk);
+    padding:32px 16px 80px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  header{text-align:center;margin-bottom:28px;}
+  header h1{
+    font-family:'Kalam', 'Nunito', sans-serif;
+    font-size:2.1rem;
+    margin:0 0 6px;
+    color:var(--yellow);
+    letter-spacing:0.5px;
+    text-shadow:0 2px 0 rgba(0,0,0,0.25);
+  }
+  header p{margin:0;color:var(--chalk-dim);font-size:0.95rem;}
+  .chalk-rule{
+    border:none;height:2px;
+    background:repeating-linear-gradient(90deg, var(--chalk-dim) 0 8px, transparent 8px 14px);
+    opacity:0.35;margin:22px 0;
+  }
+  .card{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:var(--radius);
+    padding:22px 22px 20px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.28), inset 0 0 0 1px rgba(0,0,0,0.03);
+    margin-bottom:20px;
+    position:relative;
+  }
+  .card::before{
+    content:"";
+    position:absolute;top:0;left:18px;right:18px;height:6px;
+    background:var(--coral);
+    border-radius:0 0 6px 6px;
+    opacity:0.85;
+  }
+  .card h2{
+    font-family:'Kalam', sans-serif;
+    font-size:1.15rem;
+    margin:6px 0 14px;
+    color:var(--board);
+  }
+  .input-row{display:flex;gap:10px;flex-wrap:wrap;}
+  input[type=text]{
+    flex:1;min-width:180px;
+    padding:12px 14px;
+    border-radius:10px;
+    border:2px solid var(--paper-line);
+    font-size:1rem;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+    font-family:inherit;
+  }
+  input[type=text]:focus{border-color:var(--sky);}
+  button{
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    font-size:0.98rem;
+    font-weight:800;
+    cursor:pointer;
+    font-family:'Nunito', sans-serif;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  button:active{transform:translateY(1px) scale(0.98);}
+  .btn-primary{background:var(--coral);color:#fff;}
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-ghost{background:transparent;color:var(--board);border:2px solid var(--paper-line);}
+  .btn-ghost:hover{background:var(--paper-line);}
+  .hint-list{
+    margin-top:10px;font-size:0.85rem;color:#6a6a5f;line-height:1.6;
+    display:none;
+  }
+  .hint-list.show{display:block;}
+  .hint-list b{color:var(--board);}
+
+  .quiz-sentence{
+    font-size:1.15rem;
+    line-height:1.9;
+    margin-bottom:14px;
+  }
+  .quiz-sentence input.blank{
+    width:180px;
+    padding:6px 8px;
+    border:none;
+    border-bottom:2.5px solid var(--coral);
+    background:transparent;
+    font-size:1.05rem;
+    font-family:inherit;
+    color:var(--board);
+    text-align:center;
+  }
+  .quiz-sentence input.blank:focus{outline:none;border-bottom-color:var(--sky);}
+  .quiz-sentence .cue{color:#8a8a7a;font-style:italic;font-size:0.95rem;}
+
+  .feedback{
+    margin-top:14px;
+    padding:14px 16px;
+    border-radius:10px;
+    font-size:0.95rem;
+    line-height:1.7;
+  }
+  .feedback.correct{background:#e7f4e2;border:1.5px solid var(--green-ok);}
+  .feedback.wrong{background:#fbe9e6;border:1.5px solid var(--coral);}
+  .feedback .verdict{font-weight:800;font-size:1.02rem;display:block;margin-bottom:6px;}
+  .feedback.correct .verdict{color:#3f7d3f;}
+  .feedback.wrong .verdict{color:#c14b38;}
+  .pattern-line{margin:3px 0;}
+  .pattern-line b{color:var(--board);}
+
+  .empty-note{color:#8a8a7a;font-size:0.9rem;}
+
+  .tabs-section h2{
+    font-family:'Kalam', sans-serif;
+    color:var(--yellow);
+    font-size:1.2rem;
+    margin:0 0 14px;
+    text-align:center;
+  }
+  .tab-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(260px,1fr));
+    gap:14px;
+  }
+  .tab-box{
+    background:var(--board-dark);
+    border:1.5px dashed rgba(255,255,255,0.25);
+    border-radius:12px;
+    padding:14px 16px;
+    min-height:70px;
+  }
+  .tab-box h3{
+    margin:0 0 8px;
+    font-size:0.95rem;
+    color:var(--sky);
+    display:flex;align-items:center;gap:6px;
+  }
+  .tab-box.doing h3{color:var(--sky);}
+  .tab-box.todo h3{color:var(--yellow);}
+  .tab-box.do h3{color:var(--green-ok);}
+  .tab-box.both h3{color:var(--coral);}
+  .tab-box.prepdoing h3{color:#c9a6e8;}
+  .tab-box.pattern h3{color:#f0946b;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    background:var(--chalk);
+    color:var(--board);
+    padding:5px 11px;
+    border-radius:20px;
+    font-size:0.85rem;
+    font-weight:700;
+    position:relative;
+  }
+  .chip::before{content:"✓ ";color:#3f7d3f;}
+  .placeholder{color:rgba(255,255,255,0.35);font-size:0.85rem;font-style:italic;}
+
+  footer{text-align:center;color:var(--chalk-dim);font-size:0.8rem;margin-top:30px;opacity:0.7;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>✎ 动词搭配小黑板</h1>
+    <p>输入一个初中重点动词或搭配，测一测你是否掌握了它后面接 do / to do / doing 的规则</p>
+  </header>
+
+  <div class="card">
+    <h2>第一步：输入要检测的动词/搭配</h2>
+    <div class="input-row">
+      <input type="text" id="verbInput" placeholder="例如：enjoy / want / stop / be good at ..." autocomplete="off">
+      <button class="btn-primary" id="submitBtn">提交检测</button>
+      <button class="btn-ghost" id="listBtn">词库列表</button>
+    </div>
+    <div class="hint-list" id="hintList"></div>
+  </div>
+
+  <div class="card" id="quizCard" style="display:none;">
+    <h2 id="quizTitle">第二步：完成句子</h2>
+    <div class="quiz-sentence" id="quizSentence"></div>
+    <button class="btn-primary" id="checkBtn">提交答案</button>
+    <div class="feedback" id="feedback" style="display:none;"></div>
+  </div>
+
+  <div class="card" id="notFoundCard" style="display:none;">
+    <p class="empty-note" id="notFoundText"></p>
+  </div>
+
+  <hr class="chalk-rule">
+
+  <div class="tabs-section">
+    <h2>★ 已过关的动词分类 ★</h2>
+    <div class="tab-grid">
+      <div class="tab-box todo">
+        <h3>接 to do</h3>
+        <div class="chip-row" id="tab-todo"><span class="placeholder">还没有过关的动词</span></div>
+      </div>
+      <div class="tab-box doing">
+        <h3>接 doing</h3>
+        <div class="chip-row" id="tab-doing"><span class="placeholder">还没有过关的动词</span></div>
+      </div>
+      <div class="tab-box do">
+        <h3>接 do（省略to）</h3>
+        <div class="chip-row" id="tab-do"><span class="placeholder">还没有过关的动词</span></div>
+      </div>
+      <div class="tab-box prepdoing">
+        <h3>介词 + doing</h3>
+        <div class="chip-row" id="tab-prepdoing"><span class="placeholder">还没有过关的搭配</span></div>
+      </div>
+      <div class="tab-box both">
+        <h3>两种形式，意义不同/相近</h3>
+        <div class="chip-row" id="tab-both"><span class="placeholder">还没有过关的动词</span></div>
+      </div>
+      <div class="tab-box pattern">
+        <h3>特殊句型（to do）</h3>
+        <div class="chip-row" id="tab-pattern"><span class="placeholder">还没有过关的句型</span></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>共收录 {{COUNT}} 个初中重点动词 · 继续加油，全部点亮吧！</footer>
+</div>
+
+<script>
+// ---------- 动词数据库 ----------
+// category: todo | doing | do | both-diff | both-same
+// patterns: 用于展示"正确搭配方式"
+// quiz: 若干道例句，随机抽一道
+
+const verbDB = {
+  // ============ 1) to do 类 ============
+  learn:{category:"todo",patterns:[{form:"learn to do sth",meaning:"学习做某事"}],
+    quiz:[{t:"Children learn ___(read) at school.",a:["to read"]}]},
+  encouragesb:{display:"encourage sb. to do",category:"todo",patterns:[{form:"encourage sb. to do sth",meaning:"鼓励某人做某事"}],
+    quiz:[{t:"My teacher encouraged me ___(join) the speech contest.",a:["to join"]}]},
+  choose:{category:"todo",patterns:[{form:"choose to do sth",meaning:"选择做某事"}],
+    quiz:[{t:"She chose ___(study) medicine.",a:["to study"]}]},
+  rushto:{display:"rush to do",category:"todo",patterns:[{form:"rush to do sth",meaning:"匆忙/赶紧做某事"}],
+    quiz:[{t:"He rushed ___(catch) the last bus.",a:["to catch"]}]},
+  promise:{category:"todo",patterns:[{form:"promise to do sth",meaning:"承诺做某事"}],
+    quiz:[{t:"I promise ___(finish) the work on time.",a:["to finish"]}]},
+  pretend:{category:"todo",patterns:[{form:"pretend to do sth",meaning:"假装做某事"}],
+    quiz:[{t:"He pretended ___(be) asleep.",a:["to be"]}]},
+  decide:{category:"todo",patterns:[{form:"decide to do sth",meaning:"决定做某事"}],
+    quiz:[{t:"We decided ___(go) hiking on Saturday.",a:["to go"]}]},
+  agree:{category:"todo",patterns:[{form:"agree to do sth",meaning:"同意做某事"}],
+    quiz:[{t:"He agreed ___(help) me with my project.",a:["to help"]}]},
+  usedto:{display:"used to do",category:"todo",patterns:[{form:"used to do sth",meaning:"过去常做某事（现在已不做）"}],
+    quiz:[{t:"He used ___(play) football when he was young.",a:["to play"]}]},
+  want:{category:"todo",patterns:[{form:"want/would like/'d like to do sth",meaning:"想要做某事"}],
+    quiz:[{t:"I want ___(visit) my grandparents this weekend.",a:["to visit"]}]},
+  teachsb:{display:"teach sb. (how) to do",category:"todo",patterns:[{form:"teach sb. (how) to do sth",meaning:"教某人（如何）做某事"}],
+    quiz:[{t:"My father taught me ___(ride) a bike.",a:["to ride"]}]},
+  tellsb:{display:"tell sb. (not) to do",category:"todo",patterns:[{form:"tell sb. (not) to do sth",meaning:"告诉某人（不要）做某事"}],
+    quiz:[{t:"The doctor told him ___(smoke).",a:["not to smoke"]}]},
+  ask:{category:"todo",patterns:[{form:"ask sb. (not) to do sth",meaning:"请求/要求某人（不要）做某事"}],
+    quiz:[{t:"My mother asked me ___(clean) my room.",a:["to clean"]}]},
+  needto:{display:"need to do",category:"todo",patterns:[{form:"need to do sth",meaning:"需要做某事"}],
+    quiz:[{t:"We need ___(buy) some food for the trip.",a:["to buy"]}]},
+  helpsb:{display:"help sb. (to) do",category:"todo",patterns:[{form:"help sb. (to) do sth",meaning:"帮助某人做某事（to可省略）"}],
+    quiz:[{t:"He helped me ___(carry) the boxes upstairs.",a:["carry","to carry"]}]},
+  seemto:{display:"seem to do",category:"todo",patterns:[{form:"seem to do sth",meaning:"似乎/好像做某事"}],
+    quiz:[{t:"She seems ___(know) the answer.",a:["to know"]}]},
+  prepareto:{display:"prepare to do",category:"todo",patterns:[{form:"prepare to do sth",meaning:"准备做某事"}],
+    quiz:[{t:"They are preparing ___(hold) a birthday party.",a:["to hold"]}]},
+  hope:{category:"todo",patterns:[{form:"hope to do sth",meaning:"希望做某事"}],
+    quiz:[{t:"She hopes ___(pass) the exam next month.",a:["to pass"]}]},
+  plan:{category:"todo",patterns:[{form:"plan to do sth",meaning:"计划做某事"}],
+    quiz:[{t:"They plan ___(build) a new library.",a:["to build"]}]},
+  wish:{category:"todo",patterns:[{form:"wish (sb.) to do sth",meaning:"希望（某人）做某事"}],
+    quiz:[{t:"I wish ___(know) the truth.",a:["to know"]}]},
+  ordersb:{display:"order sb. to do",category:"todo",patterns:[{form:"order sb. to do sth",meaning:"命令某人做某事"}],
+    quiz:[{t:"The captain ordered the soldiers ___(stop).",a:["to stop"]}]},
+  havetimeto:{display:"have time to do",category:"todo",patterns:[{form:"have time to do sth",meaning:"有时间做某事"}],
+    quiz:[{t:"I don't have time ___(watch) TV today.",a:["to watch"]}]},
+
+  // ============ 特殊句型（都用 to do） ============
+  ittime:{display:"It's time for sb. to do",category:"pattern",patterns:[{form:"It's time for sb. to do sth",meaning:"到了某人做某事的时间了"}],
+    quiz:[{t:"It's time for us ___(go) to bed.",a:["to go"]}]},
+  ittakes:{display:"It takes/took sb.+时间+to do",category:"pattern",patterns:[{form:"It takes/took sb.+时间+to do sth",meaning:"某人花费多长时间做某事"}],
+    quiz:[{t:"It took him two hours ___(finish) the homework.",a:["to finish"]}]},
+  itsadj:{display:"It's+adj.(+for sb.)+to do",category:"pattern",patterns:[{form:"It's+adj.(+for sb.)+to do sth",meaning:"（对某人来说）做某事是……的"}],
+    quiz:[{t:"It's important for us ___(learn) English well.",a:["to learn"]}]},
+  finditadj:{display:"find it+adj.+to do",category:"pattern",patterns:[{form:"find it+adj.+to do sth",meaning:"发现做某事是……的"}],
+    quiz:[{t:"I find it difficult ___(solve) this problem.",a:["to solve"]}]},
+  howwhatwhy:{display:"how/what/why...+to do",category:"pattern",patterns:[{form:"how/what/why...+to do sth",meaning:"如何/什么/为什么……做某事"}],
+    quiz:[{t:"Could you tell me how ___(use) this machine?",a:["to use"]}]},
+  tooadj:{display:"too+adj./adv.+to do",category:"pattern",patterns:[{form:"too+adj./adv.+to do sth",meaning:"太……而不能做某事"}],
+    quiz:[{t:"He was too tired ___(walk) any further.",a:["to walk"]}]},
+  purpose:{display:"动词+to do（表示目的）",category:"pattern",patterns:[{form:"do sth+to do sth",meaning:"做……是为了做某事（不定式作目的状语）"}],
+    quiz:[{t:"I go there ___(meet) my friends.",a:["to meet"]}]},
+
+  // ============ 2) doing 类 ============
+  practice:{display:"practice/practise doing",category:"doing",patterns:[{form:"practise doing sth",meaning:"练习做某事"}],
+    quiz:[{t:"She practices ___(sing) every evening.",a:["singing"]}]},
+  finish:{category:"doing",patterns:[{form:"finish doing sth",meaning:"完成做某事"}],
+    quiz:[{t:"I finished ___(write) my report.",a:["writing"]}]},
+  keep:{category:"doing",patterns:[{form:"keep (on) doing sth",meaning:"持续/一直做某事"}],
+    quiz:[{t:"She kept ___(ask) me the same question.",a:["asking"]}]},
+  enjoy:{category:"doing",patterns:[{form:"enjoy doing sth",meaning:"喜欢做某事，享受做某事"}],
+    quiz:[{t:"He enjoys ___(play) basketball after school.",a:["playing"]}]},
+  havefun:{display:"have fun/a great time doing",category:"doing",patterns:[{form:"have fun/have a great time doing sth",meaning:"做某事玩得开心"}],
+    quiz:[{t:"We had a great time ___(play) games at the party.",a:["playing"]}]},
+  spend:{category:"doing",patterns:[{form:"spend+时间+doing / spend+时间+on sth.",meaning:"花费时间做某事"}],
+    quiz:[{t:"I spend an hour ___(read) English books every day.",a:["reading"]}]},
+  lookforwardto:{display:"look forward to doing",category:"doing",patterns:[{form:"look forward to doing sth",meaning:"期待做某事"}],
+    quiz:[{t:"I'm looking forward to ___(see) you again.",a:["seeing"]}]},
+  bebusy:{display:"be busy doing",category:"doing",patterns:[{form:"be busy doing sth",meaning:"忙于做某事"}],
+    quiz:[{t:"Mom is busy ___(cook) dinner now.",a:["cooking"]}]},
+  succeedin:{display:"succeed (in) doing",category:"doing",patterns:[{form:"succeed (in) doing sth",meaning:"成功做成某事"}],
+    quiz:[{t:"He succeeded in ___(pass) the driving test.",a:["passing"]}]},
+  feellike:{display:"feel like doing",category:"doing",patterns:[{form:"feel like doing sth",meaning:"想要做某事"}],
+    quiz:[{t:"I feel like ___(eat) some ice cream.",a:["eating"]}]},
+  mind:{category:"doing",patterns:[{form:"mind doing sth",meaning:"介意做某事"}],
+    quiz:[{t:"Would you mind ___(open) the window?",a:["opening"]}]},
+  canthelp:{display:"can't help doing",category:"doing",patterns:[{form:"can't help doing sth",meaning:"忍不住做某事"}],
+    quiz:[{t:"She couldn't help ___(laugh) when she heard the joke.",a:["laughing"]}]},
+  goswimming:{display:"go swimming/fishing/shopping...",category:"doing",patterns:[{form:"go+doing sth（运动、休闲类活动）",meaning:"去游泳/钓鱼/购物/滑冰……"}],
+    quiz:[{t:"We usually go ___(swim) in summer.",a:["swimming"]}]},
+
+  // ============ 介词 + doing 类 ============
+  begoodat:{display:"be good at doing",category:"prepdoing",patterns:[{form:"be good at doing sth",meaning:"擅长做某事"}],
+    quiz:[{t:"He is good at ___(play) the guitar.",a:["playing"]}]},
+  beinterestedin:{display:"be interested in doing",category:"prepdoing",patterns:[{form:"be interested in doing sth",meaning:"对做某事感兴趣"}],
+    quiz:[{t:"I'm interested in ___(learn) Japanese.",a:["learning"]}]},
+  thinkabout:{display:"think about doing",category:"prepdoing",patterns:[{form:"think about doing sth",meaning:"考虑做某事"}],
+    quiz:[{t:"We are thinking about ___(move) to a new house.",a:["moving"]}]},
+  beafraidof:{display:"be afraid of doing",category:"prepdoing",patterns:[{form:"be afraid of doing sth",meaning:"害怕做某事"}],
+    quiz:[{t:"She is afraid of ___(walk) alone at night.",a:["walking"]}]},
+  whatabout:{display:"what about doing",category:"prepdoing",patterns:[{form:"what about doing sth",meaning:"做某事怎么样"}],
+    quiz:[{t:"What about ___(have) a picnic this weekend?",a:["having"]}]},
+  thanksfor:{display:"thanks for doing",category:"prepdoing",patterns:[{form:"thanks for doing sth",meaning:"感谢你做某事"}],
+    quiz:[{t:"Thanks for ___(help) me with my English.",a:["helping"]}]},
+  workon:{display:"work on doing",category:"prepdoing",patterns:[{form:"work on doing sth",meaning:"致力于做某事"}],
+    quiz:[{t:"He is working on ___(improve) his spoken English.",a:["improving"]}]},
+  focuson:{display:"focus on doing",category:"prepdoing",patterns:[{form:"focus on doing sth",meaning:"专注于做某事"}],
+    quiz:[{t:"Students should focus on ___(study) during class.",a:["studying"]}]},
+  insteadof:{display:"instead of doing",category:"prepdoing",patterns:[{form:"instead of doing sth",meaning:"而不是做某事"}],
+    quiz:[{t:"He watched TV instead of ___(do) his homework.",a:["doing"]}]},
+
+  // ============ 4) do 类 ============
+  let:{category:"do",patterns:[{form:"let sb. (not) do sth",meaning:"允许/让某人（不要）做某事（省略to）"}],
+    quiz:[{t:"My parents let me ___(play) computer games on weekends.",a:["play"]}]},
+  make:{category:"do",patterns:[{form:"make sb. (not) do sth",meaning:"让/使某人（不要）做某事（省略to）"}],
+    quiz:[{t:"The teacher made us ___(clean) the classroom.",a:["clean"]}]},
+  youdbetter:{display:"You'd better (not) do",category:"do",patterns:[{form:"You'd better (not) do sth",meaning:"你最好（不要）做某事"}],
+    quiz:[{t:"You'd better ___(finish) your homework first.",a:["finish"]}]},
+  whydontyou:{display:"Why don't you do? = Why not do?",category:"do",patterns:[{form:"Why don't you do sth? = Why not do sth?",meaning:"为什么不做某事呢？（用于提出建议）"}],
+    quiz:[{t:"Why not ___(ask) your teacher for help?",a:["ask"]}]},
+  modal:{display:"should/must/may/might/can + do",category:"do",patterns:[{form:"should/must/may/might/can+do sth",meaning:"应该/必须/可以/可能/能够做某事"}],
+    quiz:[{t:"You must ___(wear) your seatbelt in the car.",a:["wear"]}]},
+
+  // ============ 两种形式，意义不同（doing vs to do） ============
+  stop:{category:"both-diff",patterns:[
+      {form:"stop doing sth",meaning:"停止正在做的事"},
+      {form:"stop to do sth",meaning:"停下当下做的事，去做另一件事"}],
+    quiz:[
+      {t:"He stopped ___(smoke) because of his health.",a:["smoking"]},
+      {t:"He stopped ___(ask) the way to the station.",a:["to ask"]}
+    ]},
+  remember:{category:"both-diff",patterns:[
+      {form:"remember to do sth",meaning:"记得要去做某事，动作还未发生"},
+      {form:"remember doing sth",meaning:"记得做过某事，动作已经完成"}],
+    quiz:[
+      {t:"Please remember ___(lock) the door before you leave.",a:["to lock"]},
+      {t:"I remember ___(lock) the door this morning.",a:["locking"]}
+    ]},
+  forget:{category:"both-diff",patterns:[
+      {form:"forget to do sth",meaning:"忘记要去做某事，动作本该做却没有做"},
+      {form:"forget doing sth",meaning:"忘记做过某事，动作已发生但没有印象"}],
+    quiz:[
+      {t:"Don't forget ___(bring) your homework tomorrow.",a:["to bring"]},
+      {t:"I'll never forget ___(visit) the Great Wall.",a:["visiting"]}
+    ]},
+  try:{category:"both-diff",patterns:[
+      {form:"try to do sth",meaning:"努力去做某事，侧重付出努力想要完成"},
+      {form:"try doing sth",meaning:"尝试做某事，侧重为达成目的试探性地做"}],
+    quiz:[
+      {t:"Please try ___(be) quiet in the library.",a:["to be"]},
+      {t:"Try ___(open) the window if you feel hot.",a:["opening"]}
+    ]},
+
+  // ============ 两种形式，意义不同（doing vs do，感官动词） ============
+  see:{category:"both-diff",patterns:[
+      {form:"see sb. doing sth",meaning:"看见某人正在做某事，强调动作正在进行"},
+      {form:"see sb. do sth",meaning:"看见某人做某事，强调动作的全过程或经常发生"}],
+    quiz:[
+      {t:"I saw him ___(cross) the street when I looked out.",a:["crossing"]},
+      {t:"I saw him ___(cross) the street and get into a taxi.",a:["cross"]}
+    ]},
+  watch:{category:"both-diff",patterns:[
+      {form:"watch sb. doing sth",meaning:"观看某人正在做某事，强调动作正在进行"},
+      {form:"watch sb. do sth",meaning:"观看某人做某事，强调动作的全过程"}],
+    quiz:[
+      {t:"We watched the players ___(warm) up before the match.",a:["warming"]},
+      {t:"We watched the players ___(score) a goal and celebrate together.",a:["score"]}
+    ]},
+  hear:{category:"both-diff",patterns:[
+      {form:"hear sb. doing sth",meaning:"听见某人正在做某事，强调动作正在进行"},
+      {form:"hear sb. do sth",meaning:"听见某人做某事，强调动作的全过程"}],
+    quiz:[
+      {t:"I heard her ___(sing) when I passed by her room.",a:["singing"]},
+      {t:"I heard her ___(sing) the whole song from beginning to end.",a:["sing"]}
+    ]},
+  find:{category:"both-diff",patterns:[
+      {form:"find sb. doing sth",meaning:"发现某人正在做某事，强调动作正在进行"},
+      {form:"find sb. do sth",meaning:"发现某人做某事，强调动作的全过程或经常发生"}],
+    quiz:[
+      {t:"She found the kids ___(play) in the garden.",a:["playing"]},
+      {t:"She found the boy always ___(finish) his homework quickly.",a:["finish"]}
+    ]},
+  notice:{category:"do",patterns:[{form:"notice sb. do sth",meaning:"注意到某人做了某事（全过程，感官动词）"}],
+    quiz:[{t:"He noticed the man ___(leave) the room.",a:["leave"]}]},
+
+  // ============ 两种形式，意义相近/可通用 ============
+  love:{category:"both-same",patterns:[{form:"love doing/to do sth",meaning:"喜欢做某事（两者意思基本相同）"}],
+    quiz:[{t:"I love ___(travel) around the world.",a:["to travel","traveling","travelling"]}]},
+  like:{category:"both-same",patterns:[{form:"like doing/to do sth",meaning:"喜欢做某事（两者意思基本相同）"}],
+    quiz:[{t:"She likes ___(read) storybooks.",a:["to read","reading"]}]},
+  hate:{category:"both-same",patterns:[{form:"hate/dislike doing/to do sth",meaning:"讨厌做某事（两者意思基本相同）"}],
+    quiz:[{t:"He hates ___(get) up early.",a:["to get","getting"]}]},
+  start:{category:"both-same",patterns:[{form:"start doing/to do sth",meaning:"开始做某事，二者大多情况下可通用"}],
+    quiz:[{t:"He started ___(learn) English at the age of six.",a:["to learn","learning"]}]},
+  begin:{category:"both-same",patterns:[{form:"begin doing/to do sth",meaning:"开始做某事，二者大多情况下可通用"}],
+    quiz:[{t:"It began ___(rain) in the afternoon.",a:["to rain","raining"]}]}
+};
+
+const categoryMeta = {
+  todo:{tab:"tab-todo",label:"to do"},
+  pattern:{tab:"tab-pattern",label:"pattern"},
+  doing:{tab:"tab-doing",label:"doing"},
+  prepdoing:{tab:"tab-prepdoing",label:"prep+doing"},
+  do:{tab:"tab-do",label:"do"},
+  "both-diff":{tab:"tab-both",label:"both"},
+  "both-same":{tab:"tab-both",label:"both"}
+};
+
+const passed = {}; // key -> true
+
+function displayName(key){ return verbDB[key].display || key; }
+
+function renderPatterns(key){
+  const v = verbDB[key];
+  return v.patterns.map(p=>`<div class="pattern-line">→ <b>${p.form}</b> — ${p.meaning}</div>`).join("");
+}
+
+function buildQuizHTML(entry){
+  // template contains ___(hint)
+  return entry.t.replace(/___\(([^)]+)\)/, (m, hint)=>{
+    return `<input type="text" class="blank" id="blankInput" autocomplete="off"> <span class="cue">(${hint})</span>`;
+  });
+}
+
+let currentKey = null;
+let currentEntry = null;
+
+document.getElementById("submitBtn").addEventListener("click", ()=>{
+  const raw = document.getElementById("verbInput").value.trim().toLowerCase();
+  document.getElementById("feedback").style.display = "none";
+  if(!raw){ return; }
+  // 去除空格/撇号/句点等符号，方便匹配 "give up"、"be good at" 这类带空格或符号的搭配
+  let key = raw.replace(/[^a-z0-9]/g,"");
+  if(!verbDB[key]){
+    document.getElementById("quizCard").style.display = "none";
+    document.getElementById("notFoundCard").style.display = "block";
+    document.getElementById("notFoundText").innerHTML =
+      `词库中暂时没有 <b>${raw}</b> 这个动词，换一个试试？点击"词库列表"看看已收录的动词～`;
+    return;
+  }
+  document.getElementById("notFoundCard").style.display = "none";
+  currentKey = key;
+  const entries = verbDB[key].quiz;
+  currentEntry = entries[Math.floor(Math.random()*entries.length)];
+  document.getElementById("quizTitle").textContent = `第二步：完成句子（${displayName(key)}）`;
+  document.getElementById("quizSentence").innerHTML = buildQuizHTML(currentEntry);
+  document.getElementById("quizCard").style.display = "block";
+  document.getElementById("feedback").style.display = "none";
+});
+
+document.getElementById("checkBtn").addEventListener("click", ()=>{
+  if(!currentKey) return;
+  const input = document.getElementById("blankInput");
+  const userAns = input.value.trim().toLowerCase();
+  const correctSet = currentEntry.a.map(a=>a.toLowerCase());
+  const isCorrect = correctSet.includes(userAns);
+  const fb = document.getElementById("feedback");
+  fb.style.display = "block";
+  fb.className = "feedback " + (isCorrect ? "correct" : "wrong");
+
+  let html = "";
+  if(isCorrect){
+    html += `<span class="verdict">✓ 回答正确！${displayName(currentKey)} 已过关</span>`;
+  } else {
+    html += `<span class="verdict">✗ 回答有误，正确答案：${currentEntry.a.join(" / ")}</span>`;
+  }
+  html += `<div>${displayName(currentKey)} 的正确搭配方式：</div>`;
+  html += renderPatterns(currentKey);
+  fb.innerHTML = html;
+
+  if(isCorrect){
+    passed[currentKey] = true;
+    updateTabs();
+  }
+});
+
+function updateTabs(){
+  const groups = { todo:[], pattern:[], doing:[], prepdoing:[], do:[], both:[] };
+  Object.keys(passed).forEach(k=>{
+    const cat = verbDB[k].category;
+    const meta = categoryMeta[cat];
+    const targetGroup = meta.tab.replace("tab-","");
+    groups[targetGroup].push(k);
+  });
+  Object.keys(groups).forEach(g=>{
+    const el = document.getElementById("tab-"+g);
+    if(groups[g].length === 0){
+      el.innerHTML = '<span class="placeholder">还没有过关的搭配</span>';
+    } else {
+      el.innerHTML = groups[g].map(k=>`<span class="chip">${displayName(k)}</span>`).join("");
+    }
+  });
+}
+
+document.getElementById("listBtn").addEventListener("click", ()=>{
+  const el = document.getElementById("hintList");
+  if(el.classList.contains("show")){
+    el.classList.remove("show");
+    return;
+  }
+  const groupLabels = {
+    todo:"① to do 类", pattern:"② 特殊句型（to do）", doing:"③ doing 类",
+    prepdoing:"④ 介词 + doing 类", do:"⑤ do 类（省略to）",
+    "both-diff":"⑥ 两种形式，意义不同", "both-same":"⑦ 两种形式，意义相近"
+  };
+  const groups = {};
+  Object.keys(verbDB).forEach(k=>{
+    const cat = verbDB[k].category;
+    if(!groups[cat]) groups[cat] = [];
+    groups[cat].push(displayName(k));
+  });
+  let total = 0;
+  let html = "";
+  Object.keys(groupLabels).forEach(cat=>{
+    if(!groups[cat]) return;
+    groups[cat].sort();
+    total += groups[cat].length;
+    html += `<div style="margin-top:8px;"><b>${groupLabels[cat]}</b>：${groups[cat].join("、")}</div>`;
+  });
+  el.innerHTML = `<div><b>共收录 ${total} 条搭配，输入下面任意一个词/搭配即可检测：</b></div>` + html;
+  el.classList.add("show");
+});
+
+document.getElementById("verbInput").addEventListener("keydown",(e)=>{
+  if(e.key === "Enter"){ document.getElementById("submitBtn").click(); }
+});
+
+// footer count
+document.addEventListener("DOMContentLoaded", ()=>{
+  const count = Object.keys(verbDB).length;
+  document.querySelector("footer").textContent = `共收录 ${count} 个初中重点动词 · 继续加油，全部点亮吧！`;
+});
+</script>
+</body>
+</html>
