@@ -202,6 +202,7 @@
       <input type="text" id="verbInput" placeholder="例如：enjoy / want / stop / be good at ..." autocomplete="off">
       <button class="btn-primary" id="submitBtn">提交检测</button>
       <button class="btn-ghost" id="listBtn">词库列表</button>
+      <button class="btn-ghost" id="resetBtn">重置进度</button>
     </div>
     <div class="hint-list" id="hintList"></div>
   </div>
@@ -466,7 +467,31 @@ const categoryMeta = {
   "both-same":{tab:"tab-both",label:"both"}
 };
 
-const passed = {}; // key -> true
+const STORAGE_KEY = "verbCheckerPassed_v1";
+
+function loadPassed(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return {};
+    const data = JSON.parse(raw);
+    // 只保留仍存在于当前词库里的记录，避免词库更新后出现脏数据
+    const cleaned = {};
+    Object.keys(data).forEach(k=>{ if(verbDB[k]) cleaned[k] = true; });
+    return cleaned;
+  }catch(e){
+    return {};
+  }
+}
+
+function savePassed(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(passed));
+  }catch(e){
+    // 存储失败（如隐私模式）时静默忽略，不影响当次使用
+  }
+}
+
+const passed = loadPassed(); // key -> true
 
 function displayName(key){ return verbDB[key].display || key; }
 
@@ -530,6 +555,7 @@ document.getElementById("checkBtn").addEventListener("click", ()=>{
 
   if(isCorrect){
     passed[currentKey] = true;
+    savePassed();
     updateTabs();
   }
 });
@@ -581,6 +607,13 @@ document.getElementById("listBtn").addEventListener("click", ()=>{
   el.classList.add("show");
 });
 
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("确定要清空所有已过关的记录吗？此操作不可恢复。")) return;
+  Object.keys(passed).forEach(k=>delete passed[k]);
+  savePassed();
+  updateTabs();
+});
+
 document.getElementById("verbInput").addEventListener("keydown",(e)=>{
   if(e.key === "Enter"){ document.getElementById("submitBtn").click(); }
 });
@@ -589,6 +622,7 @@ document.getElementById("verbInput").addEventListener("keydown",(e)=>{
 document.addEventListener("DOMContentLoaded", ()=>{
   const count = Object.keys(verbDB).length;
   document.querySelector("footer").textContent = `共收录 ${count} 个初中重点动词 · 继续加油，全部点亮吧！`;
+  updateTabs();
 });
 </script>
 </body>
