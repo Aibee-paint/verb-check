@@ -99,6 +99,7 @@
   .btn-primary:hover{filter:brightness(1.06);}
   .btn-ghost{background:transparent;color:var(--board);border:2px solid var(--paper-line);}
   .btn-ghost:hover{background:var(--paper-line);}
+  .suggest-btn{padding:8px 14px;font-size:0.9rem;}
   .hint-list{
     margin-top:10px;font-size:0.85rem;color:#6a6a5f;line-height:1.6;
     display:none;
@@ -216,6 +217,11 @@
 
   <div class="card" id="notFoundCard" style="display:none;">
     <p class="empty-note" id="notFoundText"></p>
+  </div>
+
+  <div class="card" id="suggestCard" style="display:none;">
+    <p class="empty-note">没有完全匹配的搭配，找到下面几个相关的，点一个开始检测：</p>
+    <div class="chip-row" id="suggestButtons"></div>
   </div>
 
   <hr class="chalk-rule">
@@ -372,15 +378,15 @@ const verbDB = {
 
   // ============ 4) do 类 ============
   let:{category:"do",patterns:[{form:"let sb. (not) do sth",meaning:"允许/让某人（不要）做某事（省略to）"}],
-    quiz:[{t:"My parents let me ___(play) computer games on weekends.",a:["play"]}]},
+    quiz:[{t:"My parents let me ___(playing) computer games on weekends.",a:["play"]}]},
   make:{category:"do",patterns:[{form:"make sb. (not) do sth",meaning:"让/使某人（不要）做某事（省略to）"}],
-    quiz:[{t:"The teacher made us ___(clean) the classroom.",a:["clean"]}]},
+    quiz:[{t:"The teacher made us ___(cleaning) the classroom.",a:["clean"]}]},
   youdbetter:{display:"You'd better (not) do",category:"do",patterns:[{form:"You'd better (not) do sth",meaning:"你最好（不要）做某事"}],
-    quiz:[{t:"You'd better ___(finish) your homework first.",a:["finish"]}]},
+    quiz:[{t:"You'd better ___(finishing) your homework first.",a:["finish"]}]},
   whydontyou:{display:"Why don't you do? = Why not do?",category:"do",patterns:[{form:"Why don't you do sth? = Why not do sth?",meaning:"为什么不做某事呢？（用于提出建议）"}],
-    quiz:[{t:"Why not ___(ask) your teacher for help?",a:["ask"]}]},
+    quiz:[{t:"Why not ___(asking) your teacher for help?",a:["ask"]}]},
   modal:{display:"should/must/may/might/can + do",category:"do",patterns:[{form:"should/must/may/might/can+do sth",meaning:"应该/必须/可以/可能/能够做某事"}],
-    quiz:[{t:"You must ___(wear) your seatbelt in the car.",a:["wear"]}]},
+    quiz:[{t:"You must ___(wearing) your seatbelt in the car.",a:["wear"]}]},
 
   // ============ 两种形式，意义不同（doing vs to do） ============
   stop:{category:"both-diff",patterns:[
@@ -418,31 +424,31 @@ const verbDB = {
       {form:"see sb. do sth",meaning:"看见某人做某事，强调动作的全过程或经常发生"}],
     quiz:[
       {t:"I saw him ___(cross) the street when I looked out.",a:["crossing"]},
-      {t:"I saw him ___(cross) the street and get into a taxi.",a:["cross"]}
+      {t:"I saw him ___(leaving) the room and walk down the hall.",a:["leave"]}
     ]},
   watch:{category:"both-diff",patterns:[
       {form:"watch sb. doing sth",meaning:"观看某人正在做某事，强调动作正在进行"},
       {form:"watch sb. do sth",meaning:"观看某人做某事，强调动作的全过程"}],
     quiz:[
       {t:"We watched the players ___(warm) up before the match.",a:["warming"]},
-      {t:"We watched the players ___(score) a goal and celebrate together.",a:["score"]}
+      {t:"We watched the players ___(scoring) a goal and celebrate together.",a:["score"]}
     ]},
   hear:{category:"both-diff",patterns:[
       {form:"hear sb. doing sth",meaning:"听见某人正在做某事，强调动作正在进行"},
       {form:"hear sb. do sth",meaning:"听见某人做某事，强调动作的全过程"}],
     quiz:[
       {t:"I heard her ___(sing) when I passed by her room.",a:["singing"]},
-      {t:"I heard her ___(sing) the whole song from beginning to end.",a:["sing"]}
+      {t:"I heard her ___(answering) all the questions correctly.",a:["answer"]}
     ]},
   find:{category:"both-diff",patterns:[
       {form:"find sb. doing sth",meaning:"发现某人正在做某事，强调动作正在进行"},
       {form:"find sb. do sth",meaning:"发现某人做某事，强调动作的全过程或经常发生"}],
     quiz:[
       {t:"She found the kids ___(play) in the garden.",a:["playing"]},
-      {t:"She found the boy always ___(finish) his homework quickly.",a:["finish"]}
+      {t:"She found the boy always ___(finishing) his homework quickly.",a:["finish"]}
     ]},
   notice:{category:"do",patterns:[{form:"notice sb. do sth",meaning:"注意到某人做了某事（全过程，感官动词）"}],
-    quiz:[{t:"He noticed the man ___(leave) the room.",a:["leave"]}]},
+    quiz:[{t:"He noticed the man ___(leaving) the room.",a:["leave"]}]},
 
   // ============ 两种形式，意义相近/可通用 ============
   love:{category:"both-same",patterns:[{form:"love doing/to do sth",meaning:"喜欢做某事（两者意思基本相同）"}],
@@ -465,6 +471,24 @@ const categoryMeta = {
   do:{tab:"tab-do",label:"do"},
   "both-diff":{tab:"tab-both",label:"both"},
   "both-same":{tab:"tab-both",label:"both"}
+};
+
+// 别名表：学生自然会输入的核心词 -> 数据库真实key（数组，支持一词对应多个可能搭配）
+// 用于解决"need to do"这类搭配存key为needto，但学生只输入need查不到的问题
+const ALIASES = {
+  encourage:["encouragesb"], rush:["rushto"], used:["usedto"], teach:["teachsb"],
+  tell:["tellsb"], need:["needto"], help:["helpsb"], seem:["seemto"],
+  prepare:["prepareto"], order:["ordersb"], havetime:["havetimeto"],
+  practise:["practice"], lookforward:["lookforwardto"], busy:["bebusy"],
+  succeed:["succeedin"], goodat:["begoodat"], interestedin:["beinterestedin"],
+  interested:["beinterestedin"], afraidof:["beafraidof"],
+  hadbetter:["youdbetter"], better:["youdbetter"], whynot:["whydontyou"],
+  can:["modal"], cant:["modal"], must:["modal"], may:["modal"], might:["modal"],
+  should:["modal"], dislike:["hate"], itstime:["ittime"],
+  // 特殊句型类的模糊触发词
+  time:["ittime"], takes:["ittakes"], take:["ittakes"],
+  too:["tooadj"], how:["howwhatwhy"], what:["howwhatwhy"],
+  why:["howwhatwhy","whydontyou"], find:["finditadj"]
 };
 
 const STORAGE_KEY = "verbCheckerPassed_v1";
@@ -495,6 +519,23 @@ const passed = loadPassed(); // key -> true
 
 function displayName(key){ return verbDB[key].display || key; }
 
+// 用于"做题前"的场景（建议按钮、题目标题）：隐去 to do / doing / do 等直接透露答案形式的字样
+// 避免学生还没答题就先从名字上看出正确形式
+function neutralLabel(key){
+  const entry = verbDB[key];
+  if(!entry.display) return key;
+  let s = entry.display;
+  s = s.replace(/\(not\)/gi, "")
+       .replace(/\bto do\b/gi, "sth")
+       .replace(/\bdoing\b/gi, "sth")
+       .replace(/\+\s*do\b/gi, "")
+       .replace(/\bdo\b/gi, "sth")
+       .replace(/\s{2,}/g, " ")
+       .replace(/\s+([?.!,])/g, "$1")
+       .trim();
+  return s;
+}
+
 function renderPatterns(key){
   const v = verbDB[key];
   return v.patterns.map(p=>`<div class="pattern-line">→ <b>${p.form}</b> — ${p.meaning}</div>`).join("");
@@ -510,27 +551,70 @@ function buildQuizHTML(entry){
 let currentKey = null;
 let currentEntry = null;
 
-document.getElementById("submitBtn").addEventListener("click", ()=>{
-  const raw = document.getElementById("verbInput").value.trim().toLowerCase();
-  document.getElementById("feedback").style.display = "none";
-  if(!raw){ return; }
-  // 去除空格/撇号/句点等符号，方便匹配 "give up"、"be good at" 这类带空格或符号的搭配
-  let key = raw.replace(/[^a-z0-9]/g,"");
-  if(!verbDB[key]){
-    document.getElementById("quizCard").style.display = "none";
-    document.getElementById("notFoundCard").style.display = "block";
-    document.getElementById("notFoundText").innerHTML =
-      `词库中暂时没有 <b>${raw}</b> 这个动词，换一个试试？点击"词库列表"看看已收录的动词～`;
-    return;
-  }
+function normalize(s){ return s.toLowerCase().replace(/[^a-z0-9]/g,""); }
+
+function startQuiz(key){
   document.getElementById("notFoundCard").style.display = "none";
+  document.getElementById("suggestCard").style.display = "none";
   currentKey = key;
   const entries = verbDB[key].quiz;
   currentEntry = entries[Math.floor(Math.random()*entries.length)];
-  document.getElementById("quizTitle").textContent = `第二步：完成句子（${displayName(key)}）`;
+  document.getElementById("quizTitle").textContent = `第二步：完成句子（${neutralLabel(key)}）`;
   document.getElementById("quizSentence").innerHTML = buildQuizHTML(currentEntry);
   document.getElementById("quizCard").style.display = "block";
   document.getElementById("feedback").style.display = "none";
+}
+
+function showSuggestions(candidates){
+  document.getElementById("quizCard").style.display = "none";
+  document.getElementById("notFoundCard").style.display = "none";
+  const box = document.getElementById("suggestButtons");
+  box.innerHTML = "";
+  candidates.forEach(k=>{
+    const btn = document.createElement("button");
+    btn.className = "btn-ghost suggest-btn";
+    btn.textContent = neutralLabel(k);
+    btn.addEventListener("click", ()=> startQuiz(k));
+    box.appendChild(btn);
+  });
+  document.getElementById("suggestCard").style.display = "block";
+}
+
+document.getElementById("submitBtn").addEventListener("click", ()=>{
+  const raw = document.getElementById("verbInput").value.trim().toLowerCase();
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("suggestCard").style.display = "none";
+  document.getElementById("notFoundCard").style.display = "none";
+  if(!raw){ return; }
+  const key = raw.replace(/[^a-z0-9]/g,"");
+
+  // 候选集合：精确匹配 + 别名匹配（去重），若都没有再做模糊子串匹配
+  let candidates = [];
+  if(verbDB[key]) candidates.push(key);
+  if(ALIASES[key]) ALIASES[key].forEach(k=>{ if(!candidates.includes(k)) candidates.push(k); });
+
+  if(candidates.length === 0 && key.length >= 3){
+    // 模糊匹配：搜索 key 或 display 名称中包含该输入词的条目
+    Object.keys(verbDB).forEach(k=>{
+      const dispNorm = normalize(verbDB[k].display || k);
+      if(k.includes(key) || dispNorm.includes(key)){
+        candidates.push(k);
+      }
+    });
+  }
+
+  if(candidates.length === 0){
+    document.getElementById("quizCard").style.display = "none";
+    document.getElementById("notFoundCard").style.display = "block";
+    document.getElementById("notFoundText").innerHTML =
+      `词库中暂时没有 <b>${raw}</b> 相关的搭配，换一个试试？点击"词库列表"看看已收录的内容～`;
+    return;
+  }
+  if(candidates.length === 1){
+    startQuiz(candidates[0]);
+    return;
+  }
+  showSuggestions(candidates);
 });
 
 document.getElementById("checkBtn").addEventListener("click", ()=>{
